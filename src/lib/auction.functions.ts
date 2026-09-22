@@ -4,14 +4,14 @@ import { z } from "zod";
 const roles = ["Batsman", "Bowler", "All-Rounder", "Wicketkeeper"] as const;
 
 function assertPin(pin: string) {
-  if (pin !== "1234") throw new Error("Incorrect admin PIN");
+  if (pin !== "932010") throw new Error("Incorrect admin PIN");
 }
 
 // NOTE: server-only imports (client.server) must stay inside .handler() bodies
 // via await import() — anything at module scope ships to the client bundle.
 
 export const verifyAdminPin = createServerFn({ method: "POST" })
-  .inputValidator((data) => z.object({ pin: z.string().length(4) }).parse(data))
+  .inputValidator((data) => z.object({ pin: z.string().length(6) }).parse(data))
   .handler(async ({ data }) => {
     assertPin(data.pin);
     return { ok: true };
