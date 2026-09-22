@@ -50,7 +50,7 @@ export const sellPlayer = adminAction("sell_current_player");
 export const markUnsold = adminAction("mark_current_player_unsold");
 
 export const placeBid = createServerFn({ method: "POST" })
-  .inputValidator((data) => z.object({ pin: z.string(), teamId: z.string().uuid(), increment: z.union([z.literal(5), z.literal(10), z.literal(20)]) }).parse(data))
+  .inputValidator((data) => z.object({ pin: z.string(), teamId: z.string().uuid(), increment: z.union([z.literal(5), z.literal(10), z.literal(15)]) }).parse(data))
   .handler(async ({ data }) => {
     const client = await requireAdmin(data.pin);
     const { error } = await client.rpc("place_auction_bid", { p_team_id: data.teamId, p_increment: data.increment });
