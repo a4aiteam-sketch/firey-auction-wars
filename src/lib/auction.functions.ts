@@ -39,24 +39,48 @@ export const deletePlayer = createServerFn({ method: "POST" })
 
 const actionSchema = z.object({ pin: z.string() });
 
-type AuctionRpc = "next_auction_player" | "undo_auction_bid" | "sell_current_player" | "mark_current_player_unsold";
+// Declared explicitly (no factory) so the server-function splitter strips
+// handler bodies from the client bundle correctly.
 
-function adminAction(functionName: AuctionRpc) {
-  return createServerFn({ method: "POST" })
-    .inputValidator((data) => actionSchema.parse(data))
-    .handler(async ({ data }) => {
-      assertPin(data.pin);
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { error } = await supabaseAdmin.rpc(functionName);
-      if (error) throw new Error(error.message);
-      return { ok: true };
-    });
-}
+export const nextPlayer = createServerFn({ method: "POST" })
+  .inputValidator((data) => actionSchema.parse(data))
+  .handler(async ({ data }) => {
+    assertPin(data.pin);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.rpc("next_auction_player");
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
 
-export const nextPlayer = adminAction("next_auction_player");
-export const undoBid = adminAction("undo_auction_bid");
-export const sellPlayer = adminAction("sell_current_player");
-export const markUnsold = adminAction("mark_current_player_unsold");
+export const undoBid = createServerFn({ method: "POST" })
+  .inputValidator((data) => actionSchema.parse(data))
+  .handler(async ({ data }) => {
+    assertPin(data.pin);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.rpc("undo_auction_bid");
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const sellPlayer = createServerFn({ method: "POST" })
+  .inputValidator((data) => actionSchema.parse(data))
+  .handler(async ({ data }) => {
+    assertPin(data.pin);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.rpc("sell_current_player");
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const markUnsold = createServerFn({ method: "POST" })
+  .inputValidator((data) => actionSchema.parse(data))
+  .handler(async ({ data }) => {
+    assertPin(data.pin);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.rpc("mark_current_player_unsold");
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
 
 export const placeBid = createServerFn({ method: "POST" })
   .inputValidator((data) => z.object({ pin: z.string(), teamId: z.string().uuid(), increment: z.union([z.literal(5), z.literal(10), z.literal(15)]) }).parse(data))
