@@ -1,24 +1,169 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { Crown, Download, Flame, Gavel, Monitor, Plus, RotateCcw, Shield, ShieldCheck, Swords, Trash2, Trophy, Users, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
+import { addPlayer, deletePlayer, markUnsold, nextPlayer, placeBid, sellPlayer, undoBid, verifyAdminPin } from "@/lib/auction.functions";
+import poster from "@/assets/scl-auction-poster.jpeg.asset.json";
+import backgroundVideo from "@/assets/scl-auction-background.mp4.asset.json";
+
+type Tab = "landing" | "admin" | "live" | "summary";
+type Role = "Batsman" | "Bowler" | "All-Rounder" | "Wicketkeeper";
+type Player = Tables<"players">;
+type Team = Tables<"teams">;
+type AuctionState = Tables<"auction_state">;
+
 export const Route = createFileRoute("/")({
+  head: () => ({ meta: [
+    { title: "Super Cricket League Season 4 — Live Auction" },
+    { name: "description", content: "Follow the Super Cricket League Season 4 player auction live, including bids, team purses, and final rosters." },
+    { property: "og:title", content: "Super Cricket League Season 4 — Live Auction" },
+    { property: "og:description", content: "Live player bidding, team standings, and final SCL Season 4 rosters." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+const roles: Role[] = ["Batsman", "Bowler", "All-Rounder", "Wicketkeeper"];
+const shortRole: Record<Role, string> = { Batsman: "Bat", Bowler: "Bowl", "All-Rounder": "AR", Wicketkeeper: "WK" };
+function TeamMark({ team, className = "size-7" }: { team: Team; className?: string }) {
+  const Icon = team.name.startsWith("Palam") ? Flame : team.name.startsWith("Spartan") ? Swords : team.name.startsWith("Fearless") ? Shield : Crown;
+  return <Icon className={`${className} text-primary`} aria-hidden="true" />;
+}
+
 function Index() {
+  const [tab, setTab] = useState<Tab>("landing");
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [auction, setAuction] = useState<AuctionState | null>(null);
+  const [connected, setConnected] = useState(false);
+  const [pinOpen, setPinOpen] = useState(false);
+  const [pin, setPin] = useState("");
+  const [adminPin, setAdminPin] = useState("");
+  const [error, setError] = useState("");
+
+  const verifyPin = useServerFn(verifyAdminPin);
+  const refresh = useCallback(async () => {
+    const [teamResult, playerResult, auctionResult] = await Promise.all([
+      supabase.from("teams").select("*").order("created_at"),
+      supabase.from("players").select("*").order("created_at"),
+      supabase.from("auction_state").select("*").eq("id", 1).maybeSingle(),
+    ]);
+    if (teamResult.error || playerResult.error || auctionResult.error) {
+      setError("Live auction data could not be loaded. Please refresh.");
+      return;
+    }
+    setTeams(teamResult.data ?? []);
+    setPlayers(playerResult.data ?? []);
+    setAuction(auctionResult.data);
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    const channel = supabase.channel("scl-live-auction")
+      .on("postgres_changes", { event: "*", schema: "public", table: "teams" }, () => void refresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "players" }, () => void refresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "auction_state" }, () => void refresh())
+      .subscribe((status) => setConnected(status === "SUBSCRIBED"));
+    return () => { void supabase.removeChannel(channel); };
+  }, [refresh]);
+
+  const currentPlayer = players.find((player) => player.id === auction?.current_player_id) ?? null;
+  const highestTeam = teams.find((team) => team.id === auction?.highest_team_id) ?? null;
+
+  const goAdmin = () => adminPin ? setTab("admin") : setPinOpen(true);
+  const unlock = async (event: FormEvent) => {
+    event.preventDefault(); setError("");
+    try { await verifyPin({ data: { pin } }); setAdminPin(pin); setPin(""); setPinOpen(false); setTab("admin"); }
+    catch { setError("Incorrect PIN. Try again."); }
+  };
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <main className="min-h-screen overflow-x-hidden bg-background text-foreground">
+      <Header tab={tab} setTab={setTab} goAdmin={goAdmin} connected={connected} />
+      {error && <div className="fixed left-1/2 top-24 z-50 flex max-w-[90vw] -translate-x-1/2 items-center gap-3 rounded-md border border-destructive bg-background px-4 py-3 text-sm shadow-xl"><span>{error}</span><button aria-label="Dismiss" onClick={() => setError("")}><X className="size-4" /></button></div>}
+      {tab === "landing" && <Landing teams={teams} goAdmin={goAdmin} goLive={() => setTab("live")} />}
+      {tab === "admin" && <Admin teams={teams} players={players} auction={auction} currentPlayer={currentPlayer} highestTeam={highestTeam} pin={adminPin} refresh={refresh} fail={setError} />}
+      {tab === "live" && <Live teams={teams} players={players} auction={auction} currentPlayer={currentPlayer} highestTeam={highestTeam} />}
+      {tab === "summary" && <Summary teams={teams} players={players} />}
+      {pinOpen && <PinModal pin={pin} setPin={setPin} close={() => { setPinOpen(false); setError(""); }} unlock={unlock} error={error} />}
+    </main>
   );
 }
+
+function Header({ tab, setTab, goAdmin, connected }: { tab: Tab; setTab: (tab: Tab) => void; goAdmin: () => void; connected: boolean }) {
+  return <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-xl">
+    <div className="mx-auto flex min-h-16 max-w-[1500px] items-center justify-between gap-3 px-4 lg:px-8">
+      <button className="flex items-center gap-2" onClick={() => setTab("landing")}><span className="grid size-9 place-items-center rounded-md bg-primary font-display text-xl font-black shadow-fire">S4</span><span className="hidden font-display text-lg font-black uppercase sm:block">Super Cricket League</span></button>
+      <nav className="flex items-center gap-1 overflow-x-auto" aria-label="Main navigation">
+        {(["landing", "admin", "live", "summary"] as Tab[]).map((item) => <button key={item} onClick={() => item === "admin" ? goAdmin() : setTab(item)} className={`h-10 whitespace-nowrap rounded-md px-3 text-xs font-extrabold uppercase sm:text-sm ${tab === item ? "bg-primary text-primary-foreground shadow-fire" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>{item === "landing" ? "Home" : item}</button>)}
+      </nav>
+      <span className={`hidden items-center gap-2 text-xs font-bold sm:flex ${connected ? "text-success" : "text-muted-foreground"}`}><span className={`size-2 rounded-full ${connected ? "live-dot bg-success shadow-green" : "bg-muted-foreground"}`} />{connected ? "LIVE" : "CONNECTING"}</span>
+    </div>
+  </header>;
+}
+
+function Landing({ teams, goAdmin, goLive }: { teams: Team[]; goAdmin: () => void; goLive: () => void }) {
+  return <section className="relative min-h-[calc(100vh-4rem)] overflow-hidden">
+    <video className="absolute inset-0 size-full object-cover opacity-50" autoPlay muted loop playsInline poster={poster.url}><source src={backgroundVideo.url} type="video/mp4" /></video>
+    <div className="absolute inset-0 bg-[linear-gradient(to_bottom,oklch(0.12_0.03_285/.35),oklch(0.12_0.03_285/.72)_60%,var(--background))]" />
+    <div className="relative mx-auto flex min-h-[calc(100vh-4rem)] max-w-7xl flex-col justify-end px-5 pb-10 pt-24 text-center sm:justify-center sm:py-14">
+      <p className="mb-3 flex items-center justify-center gap-2 font-display text-lg font-bold uppercase text-success sm:text-2xl"><Trophy className="size-5" /> Live Player Auction 2026</p>
+      <h1 className="mx-auto max-w-5xl font-display text-5xl font-black uppercase leading-[.86] sm:text-7xl lg:text-9xl"><span className="block text-foreground">Super Cricket League</span><span className="fire-text block">Season 4</span></h1>
+      <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row"><Button size="lg" onClick={goAdmin}><ShieldCheck /> Admin Panel</Button><Button size="lg" variant="outline" onClick={goLive}><Monitor /> Live Display</Button></div>
+      <div className="mt-10 grid grid-cols-2 gap-2 sm:mx-auto sm:w-full sm:max-w-5xl lg:grid-cols-4">
+        {teams.map((team) => <article key={team.id} className="border border-border bg-card/80 p-3 text-left backdrop-blur-md sm:p-4"><TeamMark team={team} /><h2 className="mt-2 font-display text-lg font-black uppercase leading-none">{team.name}</h2><p className="mt-2 text-xs text-muted-foreground">Captain <strong className="text-foreground">{team.captain}</strong></p></article>)}
+      </div>
+    </div>
+  </section>;
+}
+
+function Panel({ title, icon, children, className = "" }: { title: string; icon: React.ReactNode; children: React.ReactNode; className?: string }) {
+  return <section className={`border border-border bg-card/75 ${className}`}><div className="flex items-center gap-2 border-b border-border px-4 py-3 font-display text-lg font-black uppercase">{icon}{title}</div><div className="p-4">{children}</div></section>;
+}
+
+function Admin(props: { teams: Team[]; players: Player[]; auction: AuctionState | null; currentPlayer: Player | null; highestTeam: Team | null; pin: string; refresh: () => Promise<void>; fail: (message: string) => void }) {
+  const { teams, players, auction, currentPlayer, highestTeam, pin, refresh, fail } = props;
+  const [name, setName] = useState(""); const [role, setRole] = useState<Role>("Batsman"); const [increment, setIncrement] = useState<5 | 10 | 20>(5); const [busy, setBusy] = useState(false);
+  const add = useServerFn(addPlayer), remove = useServerFn(deletePlayer), next = useServerFn(nextPlayer), bid = useServerFn(placeBid), undo = useServerFn(undoBid), sold = useServerFn(sellPlayer), unsold = useServerFn(markUnsold);
+  const run = async (action: () => Promise<unknown>) => { setBusy(true); fail(""); try { await action(); await refresh(); } catch (e) { fail(e instanceof Error ? e.message : "Action failed"); } finally { setBusy(false); } };
+  const submit = (event: FormEvent) => { event.preventDefault(); void run(async () => { await add({ data: { pin, name, role } }); setName(""); }); };
+  return <div className="mx-auto max-w-[1500px] space-y-5 px-4 py-6 lg:px-8">
+    <div><p className="text-xs font-bold uppercase text-primary">Control room</p><h1 className="font-display text-4xl font-black uppercase">Auction Admin</h1></div>
+    <div className="grid gap-5 xl:grid-cols-[.8fr_1.2fr]">
+      <div className="space-y-5"><Panel title="Add Player" icon={<Plus className="size-5 text-primary" />}><form className="grid gap-3 sm:grid-cols-2" onSubmit={submit}><label className="text-xs font-bold uppercase text-muted-foreground">Player name<input required value={name} onChange={(e) => setName(e.target.value)} className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground outline-none focus:border-primary" /></label><label className="text-xs font-bold uppercase text-muted-foreground">Role<select value={role} onChange={(e) => setRole(e.target.value as Role)} className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-foreground outline-none focus:border-primary">{roles.map((item) => <option key={item}>{item}</option>)}</select></label><div className="flex h-11 items-center rounded-md border border-border bg-secondary px-3 font-bold">Base: 5 pts</div><Button disabled={busy || !name.trim()} type="submit"><Plus className="size-4" /> Add Player</Button></form></Panel>
+      <Panel title="Player Pool" icon={<Users className="size-5 text-primary" />}><div className="max-h-[430px] overflow-auto"><table className="w-full min-w-[520px] text-left text-sm"><thead className="sticky top-0 bg-card text-xs uppercase text-muted-foreground"><tr>{["Name","Role","Base","Status",""] .map((h) => <th className="px-2 py-3" key={h}>{h}</th>)}</tr></thead><tbody>{players.map((p) => <tr key={p.id} className="border-t border-border"><td className="px-2 py-3 font-bold">{p.name}</td><td className="px-2 py-3 text-muted-foreground">{p.role}</td><td className="px-2 py-3">5 pts</td><td className="px-2 py-3"><Status status={p.status} /></td><td className="px-2 py-3"><button aria-label={`Delete ${p.name}`} disabled={p.status !== "available" || busy} className="text-muted-foreground hover:text-destructive disabled:opacity-20" onClick={() => void run(() => remove({ data: { pin, id: p.id } }))}><Trash2 className="size-4" /></button></td></tr>)}</tbody></table>{players.length === 0 && <p className="py-10 text-center text-muted-foreground">Add the first player to begin.</p>}</div></Panel></div>
+      <Panel title="Auction Control Center" icon={<Gavel className="size-5 text-primary" />} className="border-primary/60 shadow-fire"><div className="space-y-5"><Button className="w-full" size="lg" disabled={busy || currentPlayer?.status === "on_block" || !players.some((p) => p.status === "available")} onClick={() => void run(() => next({ data: { pin } }))}><Gavel className="size-5" /> Next Player</Button><CurrentPlayer player={currentPlayer} bid={auction?.current_bid ?? 0} team={highestTeam} compact />
+        <div className="flex items-center justify-between gap-3"><span className="text-xs font-bold uppercase text-muted-foreground">Bid increment</span><div className="flex gap-1">{([5,10,20] as const).map((value) => <button key={value} onClick={() => setIncrement(value)} className={`h-9 min-w-12 rounded-md border px-3 text-sm font-black ${increment === value ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{value}</button>)}</div></div>
+        <div className="grid grid-cols-2 gap-2">{teams.map((team) => { const count = players.filter((p) => p.sold_to_team_id === team.id).length; const cost = (auction?.current_bid ?? 0) + increment; const disabled = busy || !currentPlayer || currentPlayer.status !== "on_block" || team.purse < cost || count >= 11; return <Button variant="outline" className="h-16 justify-start px-3 text-left normal-case" key={team.id} disabled={disabled} onClick={() => void run(() => bid({ data: { pin, teamId: team.id, increment } }))}><TeamMark team={team} className="size-6" /><span><strong className="block leading-none">{team.name.split(" ")[0]}</strong><small className="text-muted-foreground">Bid {cost} pts</small></span></Button>; })}</div>
+        <div className="grid grid-cols-3 gap-2"><Button variant="green" disabled={busy || !highestTeam || currentPlayer?.status !== "on_block"} onClick={() => void run(() => sold({ data: { pin } }))}><Trophy className="size-4" /> Sold</Button><Button variant="danger" disabled={busy || currentPlayer?.status !== "on_block"} onClick={() => void run(() => unsold({ data: { pin } }))}><X className="size-4" /> Unsold</Button><Button variant="outline" disabled={busy || !auction?.previous_bid} onClick={() => void run(() => undo({ data: { pin } }))}><RotateCcw className="size-4" /> Undo</Button></div>
+      </div></Panel>
+    </div><TeamStrip teams={teams} players={players} />
+  </div>;
+}
+
+function CurrentPlayer({ player, bid, team, compact = false }: { player: Player | null; bid: number; team: Team | null; compact?: boolean }) {
+  return <div className={`relative overflow-hidden border border-primary/40 bg-background text-center ${compact ? "p-6" : "px-5 py-14 sm:py-20"}`}><div className="absolute inset-x-0 top-0 h-1 bg-primary shadow-fire" />{player ? <><p className="text-xs font-bold uppercase text-success">{player.status === "on_block" ? "Now on the block" : "Last lot"}</p><h2 className={`mt-2 font-display font-black uppercase leading-none ${compact ? "text-4xl" : "text-6xl sm:text-8xl"}`}>{player.name}</h2><p className="mt-2 font-semibold text-muted-foreground">{player.role} · Base 5 pts</p><div key={`${bid}-${team?.id ?? "none"}`} className={`bid-pop fire-text mt-6 font-display font-black leading-none ${compact ? "text-6xl" : "text-8xl sm:text-[10rem]"}`}>{bid} <span className="text-2xl">pts</span></div><div className="mt-4 flex items-center justify-center gap-2 text-sm font-extrabold uppercase text-foreground">{team ? <><TeamMark team={team} className="size-4" />{team.name} leads</> : "Opening bid"}</div></> : <div className="py-12"><Gavel className="mx-auto size-12 text-muted-foreground" /><h2 className="mt-4 font-display text-4xl font-black uppercase">Waiting for next player</h2></div>}</div>;
+}
+
+function TeamStrip({ teams, players }: { teams: Team[]; players: Player[] }) { return <section className="grid grid-cols-2 gap-2 lg:grid-cols-4">{teams.map((team) => { const count = players.filter((p) => p.status === "sold" && p.sold_to_team_id === team.id).length; return <article key={team.id} className="border border-border bg-card p-4"><div className="flex items-start justify-between"><TeamMark team={team} /><span className="text-xs font-bold text-muted-foreground">{count}/11</span></div><h3 className="mt-3 font-display text-xl font-black uppercase leading-none">{team.name}</h3><p className="mt-1 text-xs text-muted-foreground">Captain {team.captain}</p><div className="mt-4 flex justify-between border-t border-border pt-3 text-sm"><strong>{team.purse}/200 pts</strong><span>{count} players</span></div></article>; })}</section>; }
+
+function Live({ teams, players, auction, currentPlayer, highestTeam }: { teams: Team[]; players: Player[]; auction: AuctionState | null; currentPlayer: Player | null; highestTeam: Team | null }) {
+  return <div className="mx-auto max-w-[1500px] px-4 py-6 lg:px-8"><div className="mb-5 flex items-center justify-center gap-2 text-center"><Flame className="size-5 text-primary" /><p className="font-display text-xl font-black uppercase text-primary">Highest bid: {highestTeam?.name ?? "Awaiting first bid"}</p></div><CurrentPlayer player={currentPlayer} bid={auction?.current_bid ?? 0} team={highestTeam} /><Standings teams={teams} players={players} nextBid={(auction?.current_bid ?? 0) + 5} /></div>;
+}
+
+function Standings({ teams, players, nextBid }: { teams: Team[]; players: Player[]; nextBid: number }) { return <div className="mt-5 overflow-x-auto border border-border bg-card"><table className="w-full min-w-[760px] text-left"><thead className="bg-secondary text-xs uppercase text-muted-foreground"><tr>{["Team","Purse Left","Players","Bat","Bowl","AR","WK"].map((h) => <th className="px-4 py-3" key={h}>{h}</th>)}</tr></thead><tbody>{teams.map((team) => { const roster = players.filter((p) => p.status === "sold" && p.sold_to_team_id === team.id); const count = (role: Role) => roster.filter((p) => p.role === role).length; const blocked = team.purse < nextBid || roster.length >= 11; return <tr key={team.id} className={`border-t border-border ${blocked ? "opacity-35" : ""}`}><td className="px-4 py-4"><div className="flex items-center gap-2 font-display text-xl font-black uppercase"><TeamMark team={team} className="size-5" />{team.name}</div></td><td className="px-4 py-4 font-black text-success">{team.purse} pts</td><td className="px-4 py-4">{roster.length}/11</td><td className="px-4 py-4">{count("Batsman")}</td><td className="px-4 py-4">{count("Bowler")}</td><td className="px-4 py-4">{count("All-Rounder")}</td><td className="px-4 py-4">{count("Wicketkeeper")}</td></tr>; })}</tbody></table></div>; }
+
+function Summary({ teams, players }: { teams: Team[]; players: Player[] }) {
+  const sold = players.filter((p) => p.status === "sold"); const top = [...sold].sort((a,b) => (b.sold_price ?? 0) - (a.sold_price ?? 0)).slice(0,5);
+  const exportCsv = () => { const rows = [["Team","Captain","Player","Role","Price (pts)"], ...sold.map((p) => { const team = teams.find((t) => t.id === p.sold_to_team_id); return [team?.name ?? "", team?.captain ?? "", p.name, p.role, String(p.sold_price ?? 0)]; })]; const csv = rows.map((r) => r.map((v) => `"${v.replaceAll('"','""')}"`).join(",")).join("\n"); const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); const a = document.createElement("a"); a.href = url; a.download = "scl-season-4-rosters.csv"; a.click(); URL.revokeObjectURL(url); };
+  return <div className="mx-auto max-w-[1500px] px-4 py-6 lg:px-8"><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase text-primary">Season 4 results</p><h1 className="font-display text-4xl font-black uppercase">Auction Summary</h1></div><Button variant="outline" onClick={exportCsv} disabled={!sold.length}><Download className="size-4" /> Export CSV</Button></div><div className="mt-6 grid gap-4 xl:grid-cols-[1fr_.45fr]"><div className="grid gap-4 sm:grid-cols-2">{teams.map((team) => { const roster = sold.filter((p) => p.sold_to_team_id === team.id); return <section key={team.id} className="border border-border bg-card"><header className="flex items-center justify-between border-b border-border p-4"><div><h2 className="flex items-center gap-2 font-display text-2xl font-black uppercase"><TeamMark team={team} className="size-6" />{team.name}</h2><p className="text-xs text-muted-foreground">Captain {team.captain}</p></div><div className="text-right"><strong className="text-xl text-primary">{200-team.purse} pts</strong><small className="block text-muted-foreground">total spend</small></div></header><div className="p-4">{roster.length ? roster.map((p) => <div key={p.id} className="flex items-center justify-between border-b border-border py-3 last:border-0"><span><strong>{p.name}</strong><small className="ml-2 text-muted-foreground">{shortRole[p.role as Role] ?? p.role}</small></span><strong>{p.sold_price} pts</strong></div>) : <p className="py-6 text-center text-muted-foreground">No players bought yet.</p>}</div></section>; })}</div><Panel title="Top 5 Buys" icon={<Trophy className="size-5 text-primary" />}>{top.length ? top.map((p,i) => <div className="flex items-center gap-3 border-b border-border py-4 last:border-0" key={p.id}><span className="font-display text-3xl font-black text-muted-foreground">{i+1}</span><div className="min-w-0 flex-1"><strong className="block truncate">{p.name}</strong><small className="text-muted-foreground">{teams.find((t) => t.id === p.sold_to_team_id)?.name}</small></div><strong className="text-primary">{p.sold_price} pts</strong></div>) : <p className="py-8 text-center text-muted-foreground">Top buys will appear after sales.</p>}</Panel></div></div>;
+}
+
+function Status({ status }: { status: string }) { const styles: Record<string,string> = { available: "bg-secondary text-muted-foreground", on_block: "live-dot bg-primary/20 text-primary", sold: "bg-success/15 text-success", unsold: "bg-destructive/15 text-destructive" }; return <span className={`inline-flex rounded px-2 py-1 text-[10px] font-black uppercase ${styles[status] ?? "bg-secondary text-muted-foreground"}`}>{status.replace("_", " ")}</span>; }
+
+function PinModal({ pin, setPin, close, unlock, error }: { pin: string; setPin: (v: string) => void; close: () => void; unlock: (e: FormEvent) => void; error: string }) { return <div className="fixed inset-0 z-50 grid place-items-center bg-background/85 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="pin-title"><form onSubmit={unlock} className="w-full max-w-sm border border-primary/50 bg-card p-6 shadow-fire"><div className="flex items-start justify-between"><div><Flame className="mb-3 size-8 text-primary" /><h2 id="pin-title" className="font-display text-3xl font-black uppercase">Admin access</h2><p className="mt-1 text-sm text-muted-foreground">Enter the 4-digit auction PIN.</p></div><button type="button" aria-label="Close" onClick={close}><X className="size-5 text-muted-foreground" /></button></div><input autoFocus inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} className="mt-6 h-14 w-full rounded-md border border-input bg-background text-center font-display text-3xl font-black tracking-[.5em] outline-none focus:border-primary" aria-label="Admin PIN" />{error && <p className="mt-2 text-sm text-destructive">{error}</p>}<Button className="mt-4 w-full" size="lg" disabled={pin.length !== 4} type="submit"><ShieldCheck className="size-5" /> Unlock panel</Button></form></div>; }
