@@ -14,13 +14,227 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      auction_state: {
+        Row: {
+          current_bid: number
+          current_player_id: string | null
+          highest_team_id: string | null
+          id: number
+          previous_bid: number
+          previous_team_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          current_bid?: number
+          current_player_id?: string | null
+          highest_team_id?: string | null
+          id?: number
+          previous_bid?: number
+          previous_team_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          current_bid?: number
+          current_player_id?: string | null
+          highest_team_id?: string | null
+          id?: number
+          previous_bid?: number
+          previous_team_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auction_state_current_player_id_fkey"
+            columns: ["current_player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "auction_state_highest_team_id_fkey"
+            columns: ["highest_team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "auction_state_previous_team_id_fkey"
+            columns: ["previous_team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      players: {
+        Row: {
+          base_price: number
+          created_at: string
+          id: string
+          name: string
+          role: string
+          sold_price: number | null
+          sold_to_team_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          base_price?: number
+          created_at?: string
+          id?: string
+          name: string
+          role: string
+          sold_price?: number | null
+          sold_to_team_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          base_price?: number
+          created_at?: string
+          id?: string
+          name?: string
+          role?: string
+          sold_price?: number | null
+          sold_to_team_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "players_sold_to_team_id_fkey"
+            columns: ["sold_to_team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teams: {
+        Row: {
+          captain: string
+          created_at: string
+          emoji: string
+          id: string
+          name: string
+          purse: number
+          updated_at: string
+        }
+        Insert: {
+          captain: string
+          created_at?: string
+          emoji: string
+          id?: string
+          name: string
+          purse?: number
+          updated_at?: string
+        }
+        Update: {
+          captain?: string
+          created_at?: string
+          emoji?: string
+          id?: string
+          name?: string
+          purse?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      mark_current_player_unsold: {
+        Args: never
+        Returns: {
+          current_bid: number
+          current_player_id: string | null
+          highest_team_id: string | null
+          id: number
+          previous_bid: number
+          previous_team_id: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "auction_state"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      next_auction_player: {
+        Args: never
+        Returns: {
+          current_bid: number
+          current_player_id: string | null
+          highest_team_id: string | null
+          id: number
+          previous_bid: number
+          previous_team_id: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "auction_state"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      place_auction_bid: {
+        Args: { p_increment: number; p_team_id: string }
+        Returns: {
+          current_bid: number
+          current_player_id: string | null
+          highest_team_id: string | null
+          id: number
+          previous_bid: number
+          previous_team_id: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "auction_state"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      sell_current_player: {
+        Args: never
+        Returns: {
+          current_bid: number
+          current_player_id: string | null
+          highest_team_id: string | null
+          id: number
+          previous_bid: number
+          previous_team_id: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "auction_state"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      undo_auction_bid: {
+        Args: never
+        Returns: {
+          current_bid: number
+          current_player_id: string | null
+          highest_team_id: string | null
+          id: number
+          previous_bid: number
+          previous_team_id: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "auction_state"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
     }
     Enums: {
       [_ in never]: never

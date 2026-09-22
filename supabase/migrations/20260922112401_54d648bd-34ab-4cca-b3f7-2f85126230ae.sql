@@ -1,0 +1,11 @@
+REVOKE INSERT, UPDATE, DELETE ON public.teams FROM anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.players FROM anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.auction_state FROM anon, authenticated;
+DROP POLICY IF EXISTS "Event operators can update teams" ON public.teams;
+DROP POLICY IF EXISTS "Event operators can add players" ON public.players;
+DROP POLICY IF EXISTS "Event operators can delete available players" ON public.players;
+REVOKE EXECUTE ON FUNCTION public.next_auction_player() FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.place_auction_bid(uuid, integer) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.undo_auction_bid() FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.sell_current_player() FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.mark_current_player_unsold() FROM anon, authenticated;
