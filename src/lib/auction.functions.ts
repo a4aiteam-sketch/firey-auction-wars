@@ -37,4 +37,33 @@ export const deletePlayer = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-const actionSchema = z.object({ pin: z.string });
+const actionSchema = z.object({ pin: z.string() });
+
+type AuctionRpc = "next_auction_player" | "undo_auction_bid" | "sell_current_player" | "mark_current_player_unsold";
+
+function adminAction(functionName: AuctionRpc) {
+  return createServerFn({ method: "POST" })
+    .inputValidator((data) => actionSchema.parse(data))
+    .handler(async ({ data }) => {
+      assertPin(data.pin);
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error } = await supabaseAdmin.rpc(functionName);
+      if (error) throw new Error(error.message);
+      return { ok: true };
+    });
+}
+
+export const nextPlayer = adminAction("next_auction_player");
+export const undoBid = adminAction("undo_auction_bid");
+export const sellPlayer = adminAction("sell_current_player");
+export const markUnsold = adminAction("mark_current_player_unsold");
+
+export const placeBid = createServerFn({ method: "POST" })
+  .inputValidator((data) => z.object({ pin: z.string(), teamId: z.string().uuid(), increment: z.union([z.literal(5), z.literal(10), z.literal(15)]) }).parse(data))
+  .handler(async ({ data }) => {
+    assertPin(data.pin);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.rpc("place_auction_bid", { p_team_id: data.teamId, p_increment: data.increment });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
