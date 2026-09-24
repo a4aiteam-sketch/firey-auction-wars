@@ -1,3 +1,4 @@
+import sclLogo from "@/assets/scl-logo.png.asset.json";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Crown, Download, Flame, Gavel, Monitor, Plus, RotateCcw, Shield, ShieldCheck, Swords, Trash2, Trophy, Users, X } from "lucide-react";
@@ -99,7 +100,7 @@ function Index() {
 function Header({ tab, setTab, goAdmin, connected }: { tab: Tab; setTab: (tab: Tab) => void; goAdmin: () => void; connected: boolean }) {
   return <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-xl">
     <div className="mx-auto flex min-h-16 max-w-[1500px] items-center justify-between gap-3 px-4 lg:px-8">
-      <button className="flex items-center gap-2" onClick={() => setTab("landing")}><span className="grid size-9 place-items-center rounded-md bg-primary font-display text-xl font-black shadow-fire">S4</span><span className="hidden font-display text-lg font-black uppercase sm:block">Super Cricket League</span></button>
+      <button className="flex items-center gap-2" onClick={() => setTab("landing")}><img src={sclLogo.url} alt="SCL logo" className="size-11 object-contain" /><span className="hidden font-display text-lg font-black uppercase sm:block">Super Cricket League</span></button>
       <nav className="hidden items-center gap-1 overflow-x-auto sm:flex" aria-label="Main navigation">
         {(["landing", "admin", "live", "summary"] as Tab[]).map((item) => <button key={item} onClick={() => item === "admin" ? goAdmin() : setTab(item)} className={`h-10 whitespace-nowrap rounded-md px-3 text-xs font-extrabold uppercase sm:text-sm ${tab === item ? "bg-primary text-primary-foreground shadow-fire" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>{item === "landing" ? "Home" : item}</button>)}
       </nav>
