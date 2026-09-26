@@ -10,4 +10,4 @@
 <!-- LOVABLE:END -->
 
 - Keep the auction as a single TanStack route with in-page Home, Admin, Live, and Summary tabs because the event shares one synchronized auction state.
-- Treat Badal and Rahul as retained but unassigned and exclude them from the available auction pool until their teams are confirmed; this avoids assigning them to the wrong roster.
+- Keep retained players assigned to their team with a zero sale price so rosters count them without deducting purse; the display shows “Retained” instead of points.
