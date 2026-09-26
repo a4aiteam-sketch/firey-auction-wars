@@ -1,0 +1,4 @@
+- [x] Keep existing players and bids; remove Aniket if present and add missing names from the supplied auction list plus Rohit, Rudraksh Sundriyal, Aditya.
+- [x] Rename Spartan Smashers to Royal Spartans; add The OG's with Sarthak retained as captain.
+- [x] Update all team displays for five teams and verify Home, Live, and Summary on desktop and phone.
+- [ ] Await team assignments for retained Badal and Rahul before placing them on rosters or making them auction-eligible.
