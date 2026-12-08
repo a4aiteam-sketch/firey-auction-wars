@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -24,6 +24,7 @@ export type Database = {
           previous_team_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           current_bid?: number
           current_player_id?: string | null
@@ -78,6 +79,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           base_price?: number
           created_at?: string
@@ -120,6 +122,7 @@ export type Database = {
           purse: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           captain: string
           created_at?: string
@@ -146,7 +149,7 @@ export type Database = {
     }
     Functions: {
       mark_current_player_unsold: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           current_bid: number
           current_player_id: string | null
@@ -164,7 +167,7 @@ export type Database = {
         }
       }
       next_auction_player: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           current_bid: number
           current_player_id: string | null
@@ -200,7 +203,7 @@ export type Database = {
         }
       }
       sell_current_player: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           current_bid: number
           current_player_id: string | null
@@ -218,7 +221,7 @@ export type Database = {
         }
       }
       undo_auction_bid: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           current_bid: number
           current_player_id: string | null
