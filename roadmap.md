@@ -2,7 +2,7 @@
 - [x] Rename Spartan Smashers to Royal Spartans; add The OG's with Sarthak retained as captain.
 - [x] Update all team displays for five teams and verify Home, Live, and Summary on desktop and phone.
 - [x] Assign retained Badal to The OG's and Rahul to Fearless Fighters without purse deductions.
-- [ ] Reset the Season 4 auction, restore all participating team purses, and replace the old player list with the Season 5 retained players.
-- [ ] Update Season 5 page text and crop the uploaded poster's SCL badge and seven team logos for the app.
-- [ ] Remove Palam Predators and its retained player from Season 5 participation.
-- [ ] Verify the fresh auction state and all four views on desktop and mobile, then publish the updated app.
+- [x] Reset the Season 4 auction, restore participating team purses, and replace the old player list with the Season 5 retained players.
+- [ ] Update page branding to Season 5 and show poster-cropped, high-quality logos for every participating team.
+- [x] Remove Palam Predators and its retained player from Season 5 participation.
+- [ ] Add Mohit Rawat as Fearless Fighters' fourth retained player and verify the roster, auction state, and app views.

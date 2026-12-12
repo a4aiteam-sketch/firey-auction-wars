@@ -1,14 +1,20 @@
-import sclLogo from "@/assets/scl-logo.png.asset.json";
+import championTitansLogo from "@/assets/champion-titans.png.asset.json";
+import fearlessFightersLogo from "@/assets/fearless-fighters.png.asset.json";
+import royalStrikersLogo from "@/assets/royal-strikers.png.asset.json";
+import season5Badge from "@/assets/scl-season-5-badge.png.asset.json";
+import season5Poster from "@/assets/scl-season-5-poster.jpeg.asset.json";
+import spartanSmashersLogo from "@/assets/spartan-smashers.png.asset.json";
+import theOgsLogo from "@/assets/the-ogs.png.asset.json";
+import xiArchersLogo from "@/assets/xi-archers.png.asset.json";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Crown, Download, Flame, Gavel, Monitor, Plus, RotateCcw, Shield, ShieldCheck, Swords, Trash2, Trophy, Users, X, Zap } from "lucide-react";
+import { Download, Flame, Gavel, Monitor, Plus, RotateCcw, ShieldCheck, Trash2, Trophy, Users, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { addPlayer, deletePlayer, markUnsold, nextPlayer, placeBid, sellPlayer, undoBid, verifyAdminPin } from "@/lib/auction.functions";
-import poster from "@/assets/scl-auction-poster.jpeg.asset.json";
 import backgroundVideo from "@/assets/scl-auction-background.mp4.asset.json";
 
 type Tab = "landing" | "admin" | "live" | "summary";
@@ -19,10 +25,10 @@ type AuctionState = Tables<"auction_state">;
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
-    { title: "Super Cricket League Season 4 — Live Auction" },
-    { name: "description", content: "Follow the Super Cricket League Season 4 player auction live, including bids, team purses, and final rosters." },
-    { property: "og:title", content: "Super Cricket League Season 4 — Live Auction" },
-    { property: "og:description", content: "Live player bidding, team standings, and final SCL Season 4 rosters." },
+    { title: "Super Cricket League Season 5 — Live Auction" },
+    { name: "description", content: "Follow the Super Cricket League Season 5 player auction live, including bids, team purses, and final rosters." },
+    { property: "og:title", content: "Super Cricket League Season 5 — Live Auction" },
+    { property: "og:description", content: "Live player bidding, team standings, and final SCL Season 5 rosters." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
   ] }),
@@ -31,9 +37,18 @@ export const Route = createFileRoute("/")({
 
 const roles: Role[] = ["Batsman", "Bowler", "All-Rounder", "Wicketkeeper"];
 const shortRole: Record<Role, string> = { Batsman: "Bat", Bowler: "Bowl", "All-Rounder": "AR", Wicketkeeper: "WK" };
-function TeamMark({ team, className = "size-7" }: { team: Team; className?: string }) {
-  const Icon = team.name.startsWith("Palam") ? Flame : team.name.startsWith("Royal") || team.name.startsWith("Spartan") ? Swords : team.name.startsWith("Fearless") ? Shield : team.name.startsWith("Champion") ? Crown : Zap;
-  return <Icon className={`${className} text-primary`} aria-hidden="true" />;
+const season5TeamOrder = ["Fearless Fighters", "Champion Titans", "The OG's", "Spartan Smashers", "XI Archers", "Royal Strikers"];
+const teamLogos: Record<string, { url: string }> = {
+  "Fearless Fighters": fearlessFightersLogo,
+  "Champion Titans": championTitansLogo,
+  "The OG's": theOgsLogo,
+  "Spartan Smashers": spartanSmashersLogo,
+  "XI Archers": xiArchersLogo,
+  "Royal Strikers": royalStrikersLogo,
+};
+function TeamMark({ team, className = "h-10 w-12" }: { team: Team; className?: string }) {
+  const logo = teamLogos[team.name];
+  return logo ? <img src={logo.url} alt={`${team.name} logo`} className={`${className} object-contain`} decoding="async" /> : null;
 }
 
 function Index() {
@@ -58,7 +73,7 @@ function Index() {
       setError("Live auction data could not be loaded. Please refresh.");
       return;
     }
-    setTeams(teamResult.data ?? []);
+    setTeams((teamResult.data ?? []).filter((team) => season5TeamOrder.includes(team.name)).sort((a, b) => season5TeamOrder.indexOf(a.name) - season5TeamOrder.indexOf(b.name)));
     setPlayers(playerResult.data ?? []);
     setAuction(auctionResult.data);
   }, []);
@@ -100,7 +115,7 @@ function Index() {
 function Header({ tab, setTab, goAdmin, connected }: { tab: Tab; setTab: (tab: Tab) => void; goAdmin: () => void; connected: boolean }) {
   return <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-xl">
     <div className="mx-auto flex min-h-16 max-w-[1500px] items-center justify-between gap-3 px-4 lg:px-8">
-      <button className="flex items-center gap-2" onClick={() => setTab("landing")}><img src={sclLogo.url} alt="SCL logo" className="size-11 object-contain" /><span className="hidden font-display text-lg font-black uppercase sm:block">Super Cricket League</span></button>
+      <button className="flex items-center gap-2" onClick={() => setTab("landing")}><img src={season5Badge.url} alt="Super Cricket League Season 5 logo" className="size-11 object-contain" decoding="async" /><span className="hidden font-display text-lg font-black uppercase sm:block">Super Cricket League</span></button>
       <nav className="hidden items-center gap-1 overflow-x-auto sm:flex" aria-label="Main navigation">
         {(["landing", "admin", "live", "summary"] as Tab[]).map((item) => <button key={item} onClick={() => item === "admin" ? goAdmin() : setTab(item)} className={`h-10 whitespace-nowrap rounded-md px-3 text-xs font-extrabold uppercase sm:text-sm ${tab === item ? "bg-primary text-primary-foreground shadow-fire" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>{item === "landing" ? "Home" : item}</button>)}
       </nav>
@@ -121,13 +136,13 @@ function MobileNav({ tab, setTab, goAdmin }: { tab: Tab; setTab: (tab: Tab) => v
 
 function Landing({ teams, goAdmin, goLive }: { teams: Team[]; goAdmin: () => void; goLive: () => void }) {
   return <section className="relative min-h-[calc(100vh-4rem)] overflow-hidden">
-    <video className="absolute inset-0 size-full object-cover opacity-50" autoPlay muted loop playsInline poster={poster.url}><source src={backgroundVideo.url} type="video/mp4" /></video>
+    <video className="absolute inset-0 size-full object-cover opacity-50" autoPlay muted loop playsInline poster={season5Poster.url}><source src={backgroundVideo.url} type="video/mp4" /></video>
     <div className="absolute inset-0 bg-[linear-gradient(to_bottom,oklch(0.12_0.03_285/.35),oklch(0.12_0.03_285/.72)_60%,var(--background))]" />
     <div className="relative mx-auto flex min-h-[calc(100vh-4rem)] max-w-7xl flex-col justify-end px-4 pb-6 pt-16 text-center sm:justify-center sm:px-5 sm:py-14">
       <p className="mb-3 flex items-center justify-center gap-2 font-display text-base font-bold uppercase text-success sm:text-2xl"><Trophy className="size-5" /> Live Player Auction 2026</p>
-      <h1 className="mx-auto max-w-5xl font-display text-4xl font-black uppercase leading-[.9] sm:text-7xl lg:text-9xl"><span className="block text-foreground">Super Cricket League</span><span className="fire-text block">Season 4</span></h1>
+      <h1 className="mx-auto max-w-5xl font-display text-4xl font-black uppercase leading-[.9] sm:text-7xl lg:text-9xl"><span className="block text-foreground">Super Cricket League</span><span className="fire-text block">Season 5</span></h1>
       <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row"><Button size="lg" onClick={goAdmin}><ShieldCheck /> Admin Panel</Button><Button size="lg" variant="outline" onClick={goLive}><Monitor /> Live Display</Button></div>
-      <div className="mt-10 grid grid-cols-2 gap-2 sm:mx-auto sm:w-full sm:max-w-5xl lg:grid-cols-5">
+      <div className="mt-10 grid grid-cols-2 gap-2 sm:mx-auto sm:w-full sm:max-w-5xl sm:grid-cols-3 xl:grid-cols-6">
         {teams.map((team) => <article key={team.id} className="border border-border bg-card/80 p-3 text-left backdrop-blur-md sm:p-4"><TeamMark team={team} /><h2 className="mt-2 font-display text-lg font-black uppercase leading-none">{team.name}</h2><p className="mt-2 text-xs text-muted-foreground">Captain <strong className="text-foreground">{team.captain}</strong></p></article>)}
       </div>
     </div>
@@ -183,8 +198,8 @@ function Standings({ teams, players, nextBid }: { teams: Team[]; players: Player
 
 function Summary({ teams, players }: { teams: Team[]; players: Player[] }) {
   const sold = players.filter((p) => p.status === "sold"); const top = [...sold].filter((p) => p.sold_price !== 0).sort((a,b) => (b.sold_price ?? 0) - (a.sold_price ?? 0)).slice(0,5);
-  const exportCsv = () => { const rows = [["Team","Captain","Player","Role","Price (pts)"], ...sold.map((p) => { const team = teams.find((t) => t.id === p.sold_to_team_id); return [team?.name ?? "", team?.captain ?? "", p.name, p.role, p.sold_price === 0 ? "Retained" : String(p.sold_price ?? 0)]; })]; const csv = rows.map((r) => r.map((v) => `"${v.replaceAll('"','""')}"`).join(",")).join("\n"); const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); const a = document.createElement("a"); a.href = url; a.download = "scl-season-4-rosters.csv"; a.click(); URL.revokeObjectURL(url); };
-  return <div className="mx-auto max-w-[1500px] px-3 py-4 sm:px-4 sm:py-6 lg:px-8"><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase text-primary">Season 4 results</p><h1 className="font-display text-3xl font-black uppercase sm:text-4xl">Auction Summary</h1></div><Button variant="outline" onClick={exportCsv} disabled={!sold.length}><Download className="size-4" /> Export CSV</Button></div><div className="mt-6 grid gap-4 xl:grid-cols-[1fr_.45fr]"><div className="grid gap-4 sm:grid-cols-2">{teams.map((team) => { const roster = sold.filter((p) => p.sold_to_team_id === team.id); return <section key={team.id} className="border border-border bg-card"><header className="flex flex-col gap-3 border-b border-border p-4 min-[390px]:flex-row min-[390px]:items-center min-[390px]:justify-between"><div><h2 className="flex items-center gap-2 font-display text-2xl font-black uppercase"><TeamMark team={team} className="size-6" />{team.name}</h2><p className="text-xs text-muted-foreground">Captain {team.captain}</p></div><div className="text-right"><strong className="text-xl text-primary">{200-team.purse} pts</strong><small className="block text-muted-foreground">total spend</small></div></header><div className="p-4">{roster.length ? roster.map((p) => <div key={p.id} className="flex items-center justify-between border-b border-border py-3 last:border-0"><span><strong>{p.name}</strong><small className="ml-2 text-muted-foreground">{shortRole[p.role as Role] ?? p.role}</small></span><strong>{p.sold_price === 0 ? "Retained" : `${p.sold_price} pts`}</strong></div>) : <p className="py-6 text-center text-muted-foreground">No players bought yet.</p>}</div></section>; })}</div><Panel title="Top 5 Buys" icon={<Trophy className="size-5 text-primary" />}>{top.length ? top.map((p,i) => <div className="flex items-center gap-3 border-b border-border py-4 last:border-0" key={p.id}><span className="font-display text-3xl font-black text-muted-foreground">{i+1}</span><div className="min-w-0 flex-1"><strong className="block truncate">{p.name}</strong><small className="text-muted-foreground">{teams.find((t) => t.id === p.sold_to_team_id)?.name}</small></div><strong className="text-primary">{p.sold_price} pts</strong></div>) : <p className="py-8 text-center text-muted-foreground">Top buys will appear after sales.</p>}</Panel></div></div>;
+  const exportCsv = () => { const rows = [["Team","Captain","Player","Role","Price (pts)"], ...sold.map((p) => { const team = teams.find((t) => t.id === p.sold_to_team_id); return [team?.name ?? "", team?.captain ?? "", p.name, p.role, p.sold_price === 0 ? "Retained" : String(p.sold_price ?? 0)]; })]; const csv = rows.map((r) => r.map((v) => `"${v.replaceAll('"','""')}"`).join(",")).join("\n"); const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); const a = document.createElement("a"); a.href = url; a.download = "scl-season-5-rosters.csv"; a.click(); URL.revokeObjectURL(url); };
+  return <div className="mx-auto max-w-[1500px] px-3 py-4 sm:px-4 sm:py-6 lg:px-8"><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase text-primary">Season 5 results</p><h1 className="font-display text-3xl font-black uppercase sm:text-4xl">Auction Summary</h1></div><Button variant="outline" onClick={exportCsv} disabled={!sold.length}><Download className="size-4" /> Export CSV</Button></div><div className="mt-6 grid gap-4 xl:grid-cols-[1fr_.45fr]"><div className="grid gap-4 sm:grid-cols-2">{teams.map((team) => { const roster = sold.filter((p) => p.sold_to_team_id === team.id); return <section key={team.id} className="border border-border bg-card"><header className="flex flex-col gap-3 border-b border-border p-4 min-[390px]:flex-row min-[390px]:items-center min-[390px]:justify-between"><div><h2 className="flex items-center gap-2 font-display text-2xl font-black uppercase"><TeamMark team={team} className="size-6" />{team.name}</h2><p className="text-xs text-muted-foreground">Captain {team.captain}</p></div><div className="text-right"><strong className="text-xl text-primary">{200-team.purse} pts</strong><small className="block text-muted-foreground">total spend</small></div></header><div className="p-4">{roster.length ? roster.map((p) => <div key={p.id} className="flex items-center justify-between border-b border-border py-3 last:border-0"><span><strong>{p.name}</strong><small className="ml-2 text-muted-foreground">{shortRole[p.role as Role] ?? p.role}</small></span><strong>{p.sold_price === 0 ? "Retained" : `${p.sold_price} pts`}</strong></div>) : <p className="py-6 text-center text-muted-foreground">No players bought yet.</p>}</div></section>; })}</div><Panel title="Top 5 Buys" icon={<Trophy className="size-5 text-primary" />}>{top.length ? top.map((p,i) => <div className="flex items-center gap-3 border-b border-border py-4 last:border-0" key={p.id}><span className="font-display text-3xl font-black text-muted-foreground">{i+1}</span><div className="min-w-0 flex-1"><strong className="block truncate">{p.name}</strong><small className="text-muted-foreground">{teams.find((t) => t.id === p.sold_to_team_id)?.name}</small></div><strong className="text-primary">{p.sold_price} pts</strong></div>) : <p className="py-8 text-center text-muted-foreground">Top buys will appear after sales.</p>}</Panel></div></div>;
 }
 
 function Status({ status }: { status: string }) { const styles: Record<string,string> = { available: "bg-secondary text-muted-foreground", on_block: "live-dot bg-primary/20 text-primary", sold: "bg-success/15 text-success", unsold: "bg-destructive/15 text-destructive" }; return <span className={`inline-flex rounded px-2 py-1 text-[10px] font-black uppercase ${styles[status] ?? "bg-secondary text-muted-foreground"}`}>{status.replace("_", " ")}</span>; }
