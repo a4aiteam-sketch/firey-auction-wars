@@ -1,6 +1,7 @@
 import championTitansLogo from "@/assets/champion-titans.png.asset.json";
 import fearlessFightersLogo from "@/assets/fearless-fighters.png.asset.json";
 import royalStrikersLogo from "@/assets/royal-strikers.png.asset.json";
+import palamPredatorsLogo from "@/assets/palam-predators.png.asset.json";
 import season5Badge from "@/assets/scl-season-5-badge.png.asset.json";
 import season5Poster from "@/assets/scl-season-5-poster.jpeg.asset.json";
 import spartanSmashersLogo from "@/assets/spartan-smashers.png.asset.json";
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/")({
 
 const roles: Role[] = ["Batsman", "Bowler", "All-Rounder", "Wicketkeeper"];
 const shortRole: Record<Role, string> = { Batsman: "Bat", Bowler: "Bowl", "All-Rounder": "AR", Wicketkeeper: "WK" };
-const season5TeamOrder = ["Fearless Fighters", "Champion Titans", "The OG's", "Spartan Smashers", "XI Archers", "Royal Strikers"];
+const season5TeamOrder = ["Fearless Fighters", "Champion Titans", "The OG's", "Spartan Smashers", "XI Archers", "Royal Strikers", "Palam Predators"];
 const teamLogos: Record<string, { url: string }> = {
   "Fearless Fighters": fearlessFightersLogo,
   "Champion Titans": championTitansLogo,
@@ -45,6 +46,7 @@ const teamLogos: Record<string, { url: string }> = {
   "Spartan Smashers": spartanSmashersLogo,
   "XI Archers": xiArchersLogo,
   "Royal Strikers": royalStrikersLogo,
+  "Palam Predators": palamPredatorsLogo,
 };
 function TeamMark({ team, className = "h-10 w-12" }: { team: Team; className?: string }) {
   const logo = teamLogos[team.name];
@@ -142,7 +144,7 @@ function Landing({ teams, goAdmin, goLive }: { teams: Team[]; goAdmin: () => voi
       <p className="mb-3 flex items-center justify-center gap-2 font-display text-base font-bold uppercase text-success sm:text-2xl"><Trophy className="size-5" /> Live Player Auction 2026</p>
       <h1 className="mx-auto max-w-5xl font-display text-4xl font-black uppercase leading-[.9] sm:text-7xl lg:text-9xl"><span className="block text-foreground">Super Cricket League</span><span className="fire-text block">Season 5</span></h1>
       <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row"><Button size="lg" onClick={goAdmin}><ShieldCheck /> Admin Panel</Button><Button size="lg" variant="outline" onClick={goLive}><Monitor /> Live Display</Button></div>
-      <div className="mt-10 grid grid-cols-2 gap-2 sm:mx-auto sm:w-full sm:max-w-5xl sm:grid-cols-3 xl:grid-cols-6">
+      <div className="mt-10 grid grid-cols-2 gap-2 sm:mx-auto sm:w-full sm:max-w-5xl sm:grid-cols-3 xl:grid-cols-7">
         {teams.map((team) => <article key={team.id} className="border border-border bg-card/80 p-3 text-left backdrop-blur-md sm:p-4"><TeamMark team={team} /><h2 className="mt-2 font-display text-lg font-black uppercase leading-none">{team.name}</h2><p className="mt-2 text-xs text-muted-foreground">Captain <strong className="text-foreground">{team.captain}</strong></p></article>)}
       </div>
     </div>
@@ -178,7 +180,7 @@ function CurrentPlayer({ player, bid, team, compact = false }: { player: Player 
   return <div className={`relative overflow-hidden border border-primary/40 bg-background text-center ${compact ? "p-4 sm:p-6" : "px-3 py-10 sm:px-5 sm:py-20"}`}><div className="absolute inset-x-0 top-0 h-1 bg-primary shadow-fire" />{player ? <><p className="text-xs font-bold uppercase text-success">{player.status === "on_block" ? "Now on the block" : "Last lot"}</p><h2 className={`mt-2 break-words font-display font-black uppercase leading-none ${compact ? "text-3xl sm:text-4xl" : "text-5xl sm:text-8xl"}`}>{player.name}</h2><p className="mt-2 font-semibold text-muted-foreground">{player.role} · Base 5 pts</p><div key={`${bid}-${team?.id ?? "none"}`} className={`bid-pop fire-text mt-6 font-display font-black leading-none ${compact ? "text-5xl sm:text-6xl" : "text-7xl sm:text-[10rem]"}`}>{bid} <span className="text-2xl">pts</span></div><div className="mt-4 flex items-center justify-center gap-2 text-sm font-extrabold uppercase text-foreground">{team ? <><TeamMark team={team} className="size-4" />{team.name} leads</> : "Opening bid"}</div></> : <div className="py-8 sm:py-12"><Gavel className="mx-auto size-12 text-muted-foreground" /><h2 className="mt-4 font-display text-3xl font-black uppercase sm:text-4xl">Waiting for next player</h2></div>}</div>;
 }
 
-function TeamStrip({ teams, players }: { teams: Team[]; players: Player[] }) { return <section className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-2 lg:grid-cols-5">{teams.map((team) => { const count = players.filter((p) => p.status === "sold" && p.sold_to_team_id === team.id).length; return <article key={team.id} className="border border-border bg-card p-4"><div className="flex items-start justify-between"><TeamMark team={team} /><span className="text-xs font-bold text-muted-foreground">{count}/15</span></div><h3 className="mt-3 font-display text-xl font-black uppercase leading-none">{team.name}</h3><p className="mt-1 text-xs text-muted-foreground">Captain {team.captain}</p><div className="mt-4 flex justify-between border-t border-border pt-3 text-sm"><strong>{team.purse}/200 pts</strong><span>{count} players</span></div></article>; })}</section>; }
+function TeamStrip({ teams, players }: { teams: Team[]; players: Player[] }) { return <section className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">{teams.map((team) => { const count = players.filter((p) => p.status === "sold" && p.sold_to_team_id === team.id).length; return <article key={team.id} className="border border-border bg-card p-4"><div className="flex items-start justify-between"><TeamMark team={team} /><span className="text-xs font-bold text-muted-foreground">{count}/15</span></div><h3 className="mt-3 font-display text-xl font-black uppercase leading-none">{team.name}</h3><p className="mt-1 text-xs text-muted-foreground">Captain {team.captain}</p><div className="mt-4 flex justify-between border-t border-border pt-3 text-sm"><strong>{team.purse}/200 pts</strong><span>{count} players</span></div></article>; })}</section>; }
 
 function Live({ teams, players, auction, currentPlayer, highestTeam }: { teams: Team[]; players: Player[]; auction: AuctionState | null; currentPlayer: Player | null; highestTeam: Team | null }) {
   return <div className="mx-auto max-w-[1500px] px-3 py-4 sm:px-4 sm:py-6 lg:px-8"><div className="mb-4 flex items-center justify-center gap-2 text-center sm:mb-5"><Flame className="size-5 text-primary" /><p className="font-display text-xl font-black uppercase text-primary">Highest bid: {highestTeam?.name ?? "Awaiting first bid"}</p></div><CurrentPlayer player={currentPlayer} bid={auction?.current_bid ?? 0} team={highestTeam} /><Standings teams={teams} players={players} nextBid={(auction?.current_bid ?? 0) + 5} /></div>;

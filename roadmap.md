@@ -3,6 +3,6 @@
 - [x] Update all team displays for five teams and verify Home, Live, and Summary on desktop and phone.
 - [x] Assign retained Badal to The OG's and Rahul to Fearless Fighters without purse deductions.
 - [x] Reset the Season 4 auction, restore participating team purses, and replace the old player list with the Season 5 retained players.
-- [ ] Update page branding to Season 5 and show poster-cropped, high-quality logos for every participating team.
-- [x] Remove Palam Predators and its retained player from Season 5 participation.
-- [ ] Add Mohit Rawat as Fearless Fighters' fourth retained player and verify the roster, auction state, and app views.
+- [ ] Restore Palam Predators with Chetan (C), Rohan, Nikhil Rajput, and Aftab Alam as retained players; give every team 200 pts.
+- [ ] Add Palam to the logo map and team order, and verify team rosters and branded views.
+- [ ] Apply and verify the confirmed bid increments (1 pt through 10, then 2 pts).
