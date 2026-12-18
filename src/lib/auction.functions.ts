@@ -4,31 +4,31 @@ import { z } from "zod";
 const roles = ["Batsman", "Bowler", "All-Rounder", "Wicketkeeper"] as const;
 
 function assertPin(pin: string) {
-  if (pin !== "932010") throw new Error("Incorrect admin PIN");
+  if (pin !== "878889") throw new Error("Incorrect admin PIN");
 }
 
 // NOTE: server-only imports (client.server) must stay inside .handler() bodies
 // via await import() — anything at module scope ships to the client bundle.
 
 export const verifyAdminPin = createServerFn({ method: "POST" })
-  .inputValidator((data) => z.object({ pin: z.string().length(6) }).parse(data))
+  .validator((data) => z.object({ pin: z.string().length(6) }).parse(data))
   .handler(async ({ data }) => {
     assertPin(data.pin);
     return { ok: true };
   });
 
 export const addPlayer = createServerFn({ method: "POST" })
-  .inputValidator((data) => z.object({ pin: z.string(), name: z.string().trim().min(1).max(80), role: z.enum(roles) }).parse(data))
+  .validator((data) => z.object({ pin: z.string(), name: z.string().trim().min(1).max(80), role: z.enum(roles) }).parse(data))
   .handler(async ({ data }) => {
     assertPin(data.pin);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("players").insert({ name: data.name, role: data.role, base_price: 5 });
+    const { error } = await supabaseAdmin.from("players").insert({ name: data.name, role: data.role, base_price: 2 });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
 
 export const deletePlayer = createServerFn({ method: "POST" })
-  .inputValidator((data) => z.object({ pin: z.string(), id: z.string().uuid() }).parse(data))
+  .validator((data) => z.object({ pin: z.string(), id: z.string().uuid() }).parse(data))
   .handler(async ({ data }) => {
     assertPin(data.pin);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -43,7 +43,7 @@ const actionSchema = z.object({ pin: z.string() });
 // handler bodies from the client bundle correctly.
 
 export const nextPlayer = createServerFn({ method: "POST" })
-  .inputValidator((data) => actionSchema.parse(data))
+  .validator((data) => actionSchema.parse(data))
   .handler(async ({ data }) => {
     assertPin(data.pin);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -53,7 +53,7 @@ export const nextPlayer = createServerFn({ method: "POST" })
   });
 
 export const undoBid = createServerFn({ method: "POST" })
-  .inputValidator((data) => actionSchema.parse(data))
+  .validator((data) => actionSchema.parse(data))
   .handler(async ({ data }) => {
     assertPin(data.pin);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -63,7 +63,7 @@ export const undoBid = createServerFn({ method: "POST" })
   });
 
 export const sellPlayer = createServerFn({ method: "POST" })
-  .inputValidator((data) => actionSchema.parse(data))
+  .validator((data) => actionSchema.parse(data))
   .handler(async ({ data }) => {
     assertPin(data.pin);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -73,7 +73,7 @@ export const sellPlayer = createServerFn({ method: "POST" })
   });
 
 export const markUnsold = createServerFn({ method: "POST" })
-  .inputValidator((data) => actionSchema.parse(data))
+  .validator((data) => actionSchema.parse(data))
   .handler(async ({ data }) => {
     assertPin(data.pin);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -83,11 +83,11 @@ export const markUnsold = createServerFn({ method: "POST" })
   });
 
 export const placeBid = createServerFn({ method: "POST" })
-  .inputValidator((data) => z.object({ pin: z.string(), teamId: z.string().uuid(), increment: z.union([z.literal(5), z.literal(10), z.literal(15)]) }).parse(data))
+  .validator((data) => z.object({ pin: z.string(), teamId: z.string().uuid() }).parse(data))
   .handler(async ({ data }) => {
     assertPin(data.pin);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.rpc("place_auction_bid", { p_team_id: data.teamId, p_increment: data.increment });
+    const { error } = await supabaseAdmin.rpc("place_auction_bid", { p_team_id: data.teamId, p_increment: 2 });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
